@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Геометрия PRO: Прямоугольные треугольники</title>
+    <!-- Подключение Tailwind CSS для быстрой и адаптивной верстки -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифтов Google Fonts (Nunito и JetBrains Mono для формул) -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* Базовые настройки шрифтов и анимаций */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e0e7ff 100%);
+            min-height: 100vh;
+            user-select: none;
+        }
+        .font-mono-math {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Анимации для игровых элементов */
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        @keyframes pop-in {
+            0% { opacity: 0; transform: scale(0.9) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        .animate-pop {
+            animation: pop-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Стилизация игровых кнопок с эффектом объемного нажатия */
+        .btn-game {
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-primary {
+            background: linear-gradient(to bottom, #4f46e5, #4338ca);
+            box-shadow: 0 4px 0 #312e81;
+        }
+        .btn-primary:active:not(:disabled) {
+            box-shadow: 0 1px 0 #312e81;
+        }
+        .btn-success {
+            background: linear-gradient(to bottom, #10b981, #059669);
+            box-shadow: 0 4px 0 #065f46;
+        }
+        .btn-danger {
+            background: linear-gradient(to bottom, #ef4444, #dc2626);
+            box-shadow: 0 4px 0 #991b1b;
+        }
+        /* Сетка на фоне карточки треугольника (как тетрадный лист) */
+        .math-grid-bg {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(to right, rgba(99, 102, 241, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(99, 102, 241, 0.08) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col justify-between">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-indigo-100 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <!-- Логотип -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="showMenu()">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M4 20h16L4 4v16z" stroke-linejoin="round"/>
+                        <path d="M4 15h5v5" stroke-width="2"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-black text-lg sm:text-xl leading-tight text-indigo-950">Треугольник<span class="text-indigo-600">PRO</span></h1>
+                    <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider hidden sm:block">Тренажёр по геометрии</p>
+                </div>
+            </div>
+
+            <!-- Статистика во время игры (скрыта в главном меню) -->
+            <div id="game-hud" class="hidden flex items-center gap-3 sm:gap-5">
+                <!-- Жизни -->
+                <div class="flex items-center gap-1 bg-rose-50 px-2.5 py-1.5 rounded-xl border border-rose-100" title="Осталось жизней">
+                    <span id="hearts-display" class="text-base sm:text-lg tracking-widest">❤️❤️❤️</span>
+                </div>
+                <!-- Серия (Комбо) -->
+                <div id="combo-badge" class="hidden sm:flex items-center gap-1 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 text-amber-700 font-extrabold text-sm">
+                    <span>🔥</span>
+                    <span id="combo-count">x1</span>
+                </div>
+                <!-- Очки -->
+                <div class="flex items-center gap-1.5 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-100 text-indigo-700 font-extrabold text-sm sm:text-base">
+                    <span>⭐</span>
+                    <span id="score-display">0</span>
+                </div>
+            </div>
+
+            <!-- Кнопки справа: Звук и Шпаргалка -->
+            <div class="flex items-center gap-2">
+                <button id="sound-toggle" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="Включить/выключить звуки">
+                    <span id="sound-icon">🔊</span>
+                </button>
+                <button onclick="toggleCheatsheet(true)" class="btn-game flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-amber-950 font-extrabold px-3.5 py-2 rounded-xl text-sm">
+                    <span>📘</span>
+                    <span class="hidden sm:inline">Шпаргалка</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕЙНЕР ПРИЛОЖЕНИЯ -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl">
+
+            <!-- ЭКРАН 1: ГЛАВНОЕ МЕНЮ И ВЫБОР УРОВНЯ -->
+            <section id="menu-screen" class="animate-pop">
+                <div class="text-center mb-8">
+                    <span class="inline-block bg-indigo-100 text-indigo-700 font-extrabold text-xs uppercase tracking-widest px-3 py-1 rounded-full mb-3">
+                        7–9 класс • Подготовка к ОГЭ и ЕГЭ
+                    </span>
+                    <h2 class="text-3xl sm:text-5xl font-black text-slate-900 mb-3">
+                        Покори <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">прямоугольные треугольники</span>
+                    </h2>
+                    <p class="text-slate-600 max-w-xl mx-auto text-base sm:text-lg">
+                        Выбери режим тренировки, решай наглядные задачи с чертежами, собирай серию правильных ответов и прокачивай знания!
+                    </p>
+                </div>
+
+                <!-- Карточки уровней -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                    <!-- Уровень 1 -->
+                    <div onclick="startGame(1)" class="group bg-white rounded-3xl p-6 border-2 border-slate-100 hover:border-indigo-500 shadow-lg hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+                        <div>
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl font-black mb-4 group-hover:scale-110 transition-transform">
+                                a²+b²
+                            </div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Уровень 1 • База</span>
+                                <span class="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">+100 очков</span>
+                            </div>
+                            <h3 class="text-xl font-black text-slate-900 mb-2">Теорема Пифагора</h3>
+                            <p class="text-slate-500 text-sm leading-relaxed mb-4">
+                                Нахождение неизвестной гипотенузы или катета. Знаменитые пифагоровы тройки (3-4-5, 5-12-13 и др.).
+                            </p>
+                        </div>
+                        <button class="w-full py-3 rounded-xl bg-emerald-500 group-hover:bg-emerald-600 text-white font-extrabold text-sm transition">
+                            Играть →
+                        </button>
+                    </div>
+
+                    <!-- Уровень 2 -->
+                    <div onclick="startGame(2)" class="group bg-white rounded-3xl p-6 border-2 border-slate-100 hover:border-indigo-500 shadow-lg hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+                        <div>
+                            <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl font-black mb-4 group-hover:scale-110 transition-transform">
+                                30°
+                            </div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600">Уровень 2 • Свойства</span>
+                                <span class="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">+150 очков</span>
+                            </div>
+                            <h3 class="text-xl font-black text-slate-900 mb-2">Острые углы</h3>
+                            <p class="text-slate-500 text-sm leading-relaxed mb-4">
+                                Сумма острых углов равна 90°, свойство катета напротив угла в 30°, равнобедренный прямоугольный треугольник.
+                            </p>
+                        </div>
+                        <button class="w-full py-3 rounded-xl bg-amber-500 group-hover:bg-amber-600 text-white font-extrabold text-sm transition">
+                            Играть →
+                        </button>
+                    </div>
+
+                    <!-- Уровень 3 -->
+                    <div onclick="startGame(3)" class="group bg-white rounded-3xl p-6 border-2 border-slate-100 hover:border-indigo-500 shadow-lg hover:shadow-xl transition-all cursor-pointer flex flex-col justify-between">
+                        <div>
+                            <div class="w-14 h-14 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center text-2xl font-black mb-4 group-hover:scale-110 transition-transform">
+                                sin α
+                            </div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-violet-600">Уровень 3 • Профи</span>
+                                <span class="text-xs font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">+200 очков</span>
+                            </div>
+                            <h3 class="text-xl font-black text-slate-900 mb-2">Тригонометрия и S</h3>
+                            <p class="text-slate-500 text-sm leading-relaxed mb-4">
+                                Вычисление синуса, косинуса, тангенса острого угла, а также площади прямоугольного треугольника.
+                            </p>
+                        </div>
+                        <button class="w-full py-3 rounded-xl bg-violet-600 group-hover:bg-violet-700 text-white font-extrabold text-sm transition">
+                            Играть →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Режим Микс -->
+                <div class="bg-gradient-to-r from-indigo-600 to-blue-600 rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 text-center sm:text-left">
+                        <div class="text-4xl hidden sm:block">🚀</div>
+                        <div>
+                            <h4 class="text-lg sm:text-xl font-black">Экзаменационный микс (Все темы)</h4>
+                            <p class="text-indigo-100 text-sm">Случайные задачи из всех 3 уровней для максимальной проверки знаний!</p>
+                        </div>
+                    </div>
+                    <button onclick="startGame(4)" class="btn-game bg-white text-indigo-700 hover:bg-indigo-50 font-black px-6 py-3 rounded-2xl whitespace-nowrap w-full sm:w-auto">
+                        Начать микс
+                    </button>
+                </div>
+            </section>
+
+            <!-- ЭКРАН 2: ИГРОВОЙ ПРОЦЕСС -->
+            <section id="game-screen" class="hidden animate-pop">
+                <!-- Верхняя строка статуса задачи -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <button onclick="showMenu()" class="text-sm font-bold text-slate-500 hover:text-indigo-600 flex items-center gap-1 bg-white px-3 py-1.5 rounded-xl shadow-sm">
+                        ← В меню
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <span id="level-badge" class="bg-indigo-100 text-indigo-800 text-xs font-extrabold px-3 py-1.5 rounded-xl">
+                            Уровень 1
+                        </span>
+                        <span id="question-counter" class="bg-white text-slate-700 text-xs font-extrabold px-3 py-1.5 rounded-xl shadow-sm">
+                            Задача #1
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Основная игровая карточка -->
+                <div class="bg-white rounded-3xl shadow-xl border border-indigo-50 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                    
+                    <!-- Левая часть: Интерактивный SVG чертеж -->
+                    <div class="lg:col-span-6 math-grid-bg p-4 sm:p-6 flex flex-col items-center justify-center border-b lg:border-b-0 lg:border-r border-slate-100 relative min-h-[280px] sm:min-h-[340px]">
+                        <span class="absolute top-3 left-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider bg-white/80 px-2 py-0.5 rounded">
+                            Чертёж (масштаб схематичный)
+                        </span>
+                        <!-- Контейнер для SVG треугольника -->
+                        <div id="triangle-canvas-container" class="w-full h-full flex items-center justify-center">
+                            <!-- SVG генерируется через JS -->
+                        </div>
+                    </div>
+
+                    <!-- Правая часть: Условие, варианты ответа и объяснение -->
+                    <div class="lg:col-span-6 p-5 sm:p-7 flex flex-col justify-between">
+                        <div>
+                            <!-- Текст вопроса -->
+                            <div class="mb-5">
+                                <span id="topic-tag" class="inline-block text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg mb-2">
+                                    Теорема Пифагора
+                                </span>
+                                <h3 id="question-text" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                                    Загрузка задачи...
+                                </h3>
+                            </div>
+
+                            <!-- Варианты ответа (4 кнопки) -->
+                            <div id="options-grid" class="grid grid-cols-2 gap-3 mb-4">
+                                <!-- Кнопки генерируются через JS -->
+                            </div>
+
+                            <!-- Блок пошагового объяснения (появляется после ответа или нажатия на Подсказку) -->
+                            <div id="explanation-box" class="hidden rounded-2xl p-4 text-sm leading-relaxed mb-4 border">
+                                <div class="font-extrabold mb-1 flex items-center gap-1.5" id="explanation-title">
+                                    💡 Разбор решения:
+                                </div>
+                                <div id="explanation-text" class="text-slate-700 space-y-1"></div>
+                            </div>
+                        </div>
+
+                        <!-- Нижняя панель действий: Подсказка / Следующая задача -->
+                        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                            <button id="hint-btn" onclick="showHint()" class="text-sm font-bold text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 px-4 py-2.5 rounded-xl transition flex items-center gap-1.5">
+                                <span>💡</span> Подсказка
+                            </button>
+                            <button id="next-btn" onclick="nextQuestion()" class="hidden btn-game btn-primary text-white font-extrabold px-6 py-2.5 rounded-xl text-sm ml-auto flex items-center gap-2">
+                                Следующая задача →
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ЭКРАН 3: ИТОГИ ИГРЫ (GAME OVER / РЕЗУЛЬТАТЫ) -->
+            <section id="gameover-screen" class="hidden animate-pop max-w-lg mx-auto">
+                <div class="bg-white rounded-3xl p-7 sm:p-9 shadow-xl border border-indigo-50 text-center">
+                    <div id="result-emoji" class="text-6xl mb-4">🏆</div>
+                    <h2 id="result-title" class="text-2xl sm:text-3xl font-black text-slate-900 mb-2">Отличная тренировка!</h2>
+                    <p id="result-subtitle" class="text-slate-500 text-sm sm:text-base mb-6">
+                        Ты отлично справился с задачами по прямоугольным треугольникам!
+                    </p>
+
+                    <!-- Сетка статистики -->
+                    <div class="grid grid-cols-3 gap-3 mb-7">
+                        <div class="bg-indigo-50 p-3.5 rounded-2xl">
+                            <div class="text-xs font-bold text-indigo-400 uppercase">Очки</div>
+                            <div id="final-score" class="text-xl sm:text-2xl font-black text-indigo-700">0</div>
+                        </div>
+                        <div class="bg-emerald-50 p-3.5 rounded-2xl">
+                            <div class="text-xs font-bold text-emerald-500 uppercase">Решено</div>
+                            <div id="final-solved" class="text-xl sm:text-2xl font-black text-emerald-700">0</div>
+                        </div>
+                        <div class="bg-amber-50 p-3.5 rounded-2xl">
+                            <div class="text-xs font-bold text-amber-500 uppercase">Макс. комбо</div>
+                            <div id="final-combo" class="text-xl sm:text-2xl font-black text-amber-700">x1</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button onclick="restartLevel()" class="btn-game btn-primary text-white font-extrabold py-3.5 px-6 rounded-2xl flex-1">
+                            🔄 Сыграть ещё раз
+                        </button>
+                        <button onclick="showMenu()" class="btn-game bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-3.5 px-6 rounded-2xl flex-1">
+                            Выбрать уровень
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ПОДВАЛ -->
+    <footer class="text-center py-4 text-xs text-slate-400 font-semibold">
+        Образовательный тренажёр по геометрии • Работает без интернета и регистрации
+    </footer>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ШПАРГАЛКА ПО ФОРМУЛАМ -->
+    <div id="cheatsheet-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this) toggleCheatsheet(false)">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8 shadow-2xl animate-pop">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">📘</span>
+                    <h3 class="text-xl sm:text-2xl font-black text-slate-900">Шпаргалка: Прямоугольный треугольник</h3>
+                </div>
+                <button onclick="toggleCheatsheet(false)" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center font-bold text-slate-600">
+                    ✕
+                </button>
+            </div>
+
+            <div class="space-y-5 text-sm sm:text-base">
+                <!-- Раздел 1 -->
+                <div class="bg-emerald-50/70 border border-emerald-100 rounded-2xl p-4">
+                    <h4 class="font-black text-emerald-900 mb-1.5">1. Теорема Пифагора</h4>
+                    <p class="text-slate-700 mb-2">В прямоугольном треугольнике квадрат гипотенузы (<span class="font-mono-math font-bold">c</span>) равен сумме квадратов катетов (<span class="font-mono-math font-bold">a</span> и <span class="font-mono-math font-bold">b</span>):</p>
+                    <div class="bg-white rounded-xl p-2.5 font-mono-math font-bold text-center text-emerald-700 border border-emerald-200">
+                        c² = a² + b² &nbsp;&nbsp;|&nbsp;&nbsp; a = √(c² - b²)
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2"><b>Частые пифагоровы тройки:</b> (3, 4, 5), (6, 8, 10), (5, 12, 13), (8, 15, 17), (7, 24, 25).</p>
+                </div>
+
+                <!-- Раздел 2 -->
+                <div class="bg-amber-50/70 border border-amber-100 rounded-2xl p-4">
+                    <h4 class="font-black text-amber-900 mb-1.5">2. Свойства острых углов</h4>
+                    <ul class="list-disc list-inside text-slate-700 space-y-1.5">
+                        <li>Сумма двух острых углов прямоугольного треугольника равна <b>90°</b> (<span class="font-mono-math">∠A + ∠B = 90°</span>).</li>
+                        <li>Катет прямоугольного треугольника, лежащий против угла в <b>30°</b>, равен <b>половине гипотенузы</b> (<span class="font-mono-math">a = c / 2</span>).</li>
+                        <li>Если острый угол равен <b>45°</b>, то треугольник равнобедренный и его катеты равны (<span class="font-mono-math">a = b</span>).</li>
+                    </ul>
+                </div>
+
+                <!-- Раздел 3 -->
+                <div class="bg-violet-50/70 border border-violet-100 rounded-2xl p-4">
+                    <h4 class="font-black text-violet-900 mb-1.5">3. Тригонометрия и площадь</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono-math text-xs sm:text-sm">
+                        <div class="bg-white p-2.5 rounded-xl border border-violet-200">
+                            <span class="font-bold text-violet-700">sin α</span> = противолежащий / гипотенуза
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-violet-200">
+                            <span class="font-bold text-violet-700">cos α</span> = прилежащий / гипотенуза
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-violet-200">
+                            <span class="font-bold text-violet-700">tg α</span> = противолежащий / прилежащий
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-violet-200">
+                            <span class="font-bold text-violet-700">Площадь S</span> = ½ · a · b
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="toggleCheatsheet(false)" class="mt-6 w-full btn-game btn-primary text-white font-extrabold py-3 rounded-2xl">
+                Понятно, вернуться в игру!
+            </button>
+        </div>
+    </div>
+
+    <!-- ИГРОВАЯ ЛОГИКА И ГЕНЕРАТОР ЗАДАЧ -->
+    <script>
+        // --- СОСТОЯНИЕ ИГРЫ ---
+        const state = {
+            level: 1,
+            score: 0,
+            lives: 3,
+            combo: 1,
+            maxCombo: 1,
+            solvedCount: 0,
+            questionNumber: 0,
+            currentTask: null,
+            answered: false,
+            hintUsed: false,
+            soundEnabled: true
+        };
+
+        // --- ЗВУКОВОЙ СИНТЕЗАТОР (Web Audio API - без внешних файлов) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(type) {
+            if (!state.soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(150, now + 0.25);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                }
+            } catch (e) {
+                // Игнорируем ошибки аудио, если браузер блокирует автовоспроизведение
+            }
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+        }
+
+        // --- УПРАВЛЕНИЕ ЭКРАНАМИ ---
+        function showScreen(screenId) {
+            ['menu-screen', 'game-screen', 'gameover-screen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            
+            const hud = document.getElementById('game-hud');
+            if (screenId === 'game-screen') {
+                hud.classList.remove('hidden');
+            } else {
+                hud.classList.add('hidden');
+            }
+        }
+
+        function showMenu() {
+            playTone('click');
+            showScreen('menu-screen');
+        }
+
+        function toggleCheatsheet(show) {
+            playTone('click');
+            const modal = document.getElementById('cheatsheet-modal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        }
+
+        // --- ЗАПУСК ИГРЫ ---
+        function startGame(level) {
+            playTone('click');
+            state.level = level;
+            state.score = 0;
+            state.lives = 3;
+            state.combo = 1;
+            state.maxCombo = 1;
+            state.solvedCount = 0;
+            state.questionNumber = 0;
+
+            const levelNames = {
+                1: 'Уровень 1: Теорема Пифагора',
+                2: 'Уровень 2: Острые углы',
+                3: 'Уровень 3: Тригонометрия и S',
+                4: 'Экзаменационный микс'
+            };
+            document.getElementById('level-badge').textContent = levelNames[level];
+
+            updateHUD();
+            showScreen('game-screen');
+            nextQuestion();
+        }
+
+        function restartLevel() {
+            startGame(state.level);
+        }
+
+        function updateHUD() {
+            document.getElementById('score-display').textContent = state.score;
+            document.getElementById('hearts-display').textContent = '❤️'.repeat(state.lives) + '🖤'.repeat(3 - state.lives);
+            
+            const comboBadge = document.getElementById('combo-badge');
+            if (state.combo > 1) {
+                comboBadge.classList.remove('hidden');
+                document.getElementById('combo-count').textContent = `x${state.combo}`;
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+        }
+
+        // --- ВСПОМОГАТЕЛЬНЫЕ МАТЕМАТИЧЕСКИЕ ФУНКЦИИ ---
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // Генерация уникальных неверных вариантов ответа вокруг правильного
+        function generateNumericOptions(correct, unit = '', isDecimal = false) {
+            const set = new Set([String(correct)]);
+            let attempts = 0;
+            while (set.size < 4 && attempts < 50) {
+                attempts++;
+                let fake;
+                if (isDecimal) {
+                    const deltas = [-0.2, -0.1, 0.1, 0.2, 0.3, -0.3];
+                    const d = deltas[randInt(0, deltas.length - 1)];
+                    fake = Number((Number(correct) + d).toFixed(2));
+                    if (fake <= 0 || fake >= 1) continue;
+                } else {
+                    const delta = randInt(1, Math.max(4, Math.ceil(Number(correct) * 0.4)));
+                    fake = Math.random() > 0.5 ? Number(correct) + delta : Number(correct) - delta;
+                    if (fake <= 0) fake = Number(correct) + delta + 1;
+                }
+                set.add(String(fake));
+            }
+            // Страховка, если не набралось 4 варианта
+            let fallback = Number(correct) + 1;
+            while (set.size < 4) {
+                set.add(String(isDecimal ? (0.1 * set.size).toFixed(1) : fallback++));
+            }
+            return shuffleArray([...set]).map(val => ({
+                value: val,
+                label: unit ? `${val}${unit}` : val
+            }));
+        }
+
+        // --- ГЕНЕРАТОР ЗАДАЧ ПО УРОВНЯМ ---
+        function generateTask(level) {
+            const actualLevel = level === 4 ? randInt(1, 3) : level;
+
+            if (actualLevel === 1) return generatePythagorasTask();
+            if (actualLevel === 2) return generateAnglesTask();
+            return generateTrigAndAreaTask();
+        }
+
+        // УРОВЕНЬ 1: ТЕОРЕМА ПИФАГОРА
+        function generatePythagorasTask() {
+            const triples = [
+                [3, 4, 5], [6, 8, 10], [9, 12, 15], [12, 16, 20],
+                [5, 12, 13], [10, 24, 26], [8, 15, 17], [7, 24, 25], [9, 40, 41]
+            ];
+            const [tA, tB, tC] = triples[randInt(0, triples.length - 1)];
+            // Случайно меняем катеты местами
+            const [a, b] = Math.random() > 0.5 ? [tA, tB] : [tB, tA];
+            const c = tC;
+
+            const mode = randInt(1, 3); // 1: найти гипотенузу, 2: найти катет a, 3: найти катет b
+
+            if (mode === 1) {
+                return {
+                    tag: 'Теорема Пифагора',
+                    points: 100,
+                    question: `В прямоугольном треугольнике катеты равны ${a} и ${b}. Найдите гипотенузу c.`,
+                    triangle: { a: `${a}`, b: `${b}`, c: `?`, highlight: 'c' },
+                    correct: String(c),
+                    options: generateNumericOptions(c),
+                    hint: `Используйте теорему Пифагора: квадрат гипотенузы равен сумме квадратов катетов (c² = ${a}² + ${b}²).`,
+                    explanation: `По теореме Пифагора: c² = a² + b².<br>Подставляем числа: c² = ${a}² + ${b}² = ${a*a} + ${b*b} = ${c*c}.<br>Извлекаем корень: <b>c = √${c*c} = ${c}</b>.`
+                };
+            } else if (mode === 2) {
+                return {
+                    tag: 'Теорема Пифагора',
+                    points: 100,
+                    question: `Гипотенуза прямоугольного треугольника равна ${c}, а один из катетов равен ${b}. Найдите второй катет a.`,
+                    triangle: { a: `?`, b: `${b}`, c: `${c}`, highlight: 'a' },
+                    correct: String(a),
+                    options: generateNumericOptions(a),
+                    hint: `Чтобы найти неизвестный катет, вычтите из квадрата гипотенузы квадрат известного катета: a² = ${c}² - ${b}².`,
+                    explanation: `Из теоремы Пифагора выразим катет: a² = c² - b².<br>Вычисляем: a² = ${c}² - ${b}² = ${c*c} - ${b*b} = ${a*a}.<br>Отсюда <b>a = √${a*a} = ${a}</b>.`
+                };
+            } else {
+                return {
+                    tag: 'Теорема Пифагора',
+                    points: 100,
+                    question: `Гипотенуза равна ${c}, вертикальный катет равен ${a}. Чему равен нижний катет b?`,
+                    triangle: { a: `${a}`, b: `?`, c: `${c}`, highlight: 'b' },
+                    correct: String(b),
+                    options: generateNumericOptions(b),
+                    hint: `Примените формулу b² = c² - a², то есть b² = ${c}² - ${a}².`,
+                    explanation: `По теореме Пифагора: b² = c² - a².<br>Подставляем значения: b² = ${c}² - ${a}² = ${c*c} - ${a*a} = ${b*b}.<br>Следовательно, <b>b = √${b*b} = ${b}</b>.`
+                };
+            }
+        }
+
+        // УРОВЕНЬ 2: ОСТРЫЕ УГЛЫ И СВОЙСТВО 30°
+        function generateAnglesTask() {
+            const type = randInt(1, 3);
+
+            // Тип 1: Сумма острых углов = 90°
+            if (type === 1) {
+                const angleB = randInt(15, 75);
+                const angleA = 90 - angleB;
+                const askA = Math.random() > 0.5;
+                if (askA) {
+                    return {
+                        tag: 'Сумма острых углов',
+                        points: 150,
+                        question: `Один из острых углов прямоугольного треугольника равен ${angleB}°. Найдите величину второго острого угла α.`,
+                        triangle: { angleA: `?`, angleB: `${angleB}°`, highlight: 'angleA' },
+                        correct: String(angleA),
+                        options: generateNumericOptions(angleA, '°'),
+                        hint: `Сумма двух острых углов в любом прямоугольном треугольнике всегда равна 90°.`,
+                        explanation: `Так как сумма углов треугольника 180°, а прямой угол равен 90°, то сумма двух острых углов равна 90°.<br><b>α = 90° - ${angleB}° = ${angleA}°</b>.`
+                    };
+                } else {
+                    return {
+                        tag: 'Сумма острых углов',
+                        points: 150,
+                        question: `Верхний острый угол равен ${angleA}°. Чему равен второй острый угол β?`,
+                        triangle: { angleA: `${angleA}°`, angleB: `?`, highlight: 'angleB' },
+                        correct: String(angleB),
+                        options: generateNumericOptions(angleB, '°'),
+                        hint: `Вычтите известный острый угол из 90°.`,
+                        explanation: `Сумма острых углов прямоугольного треугольника равна 90°.<br><b>β = 90° - ${angleA}° = ${angleB}°</b>.`
+                    };
+                }
+            }
+
+            // Тип 2: Катет против угла 30° равен половине гипотенузы
+            if (type === 2) {
+                const a = randInt(3, 18);
+                const c = a * 2;
+                const findHypotenuse = Math.random() > 0.5;
+                if (findHypotenuse) {
+                    return {
+                        tag: 'Свойство угла 30°',
+                        points: 150,
+                        question: `Катет, лежащий против угла в 30°, равен ${a}. Найдите гипотенузу c.`,
+                        triangle: { a: `${a}`, c: `?`, angleB: `30°`, highlight: 'c' },
+                        correct: String(c),
+                        options: generateNumericOptions(c),
+                        hint: `Вспомните правило: катет против угла 30° равен половине гипотенузы. Значит гипотенуза в 2 раза больше!`,
+                        explanation: `По свойству прямоугольного треугольника: катет, лежащий против угла в 30°, равен половине гипотенузы.<br>Следовательно, гипотенуза в 2 раза длиннее этого катета: <b>c = ${a} · 2 = ${c}</b>.`
+                    };
+                } else {
+                    return {
+                        tag: 'Свойство угла 30°',
+                        points: 150,
+                        question: `Гипотенуза прямоугольного треугольника равна ${c}, а острый угол β = 30°. Найдите противолежащий катет a.`,
+                        triangle: { a: `?`, c: `${c}`, angleB: `30°`, highlight: 'a' },
+                        correct: String(a),
+                        options: generateNumericOptions(a),
+                        hint: `Катет, лежащий напротив угла 30°, равен ровно половине гипотенузы.`,
+                        explanation: `Катет a лежит напротив угла 30°, поэтому он равен половине гипотенузы:<br><b>a = ${c} / 2 = ${a}</b>.`
+                    };
+                }
+            }
+
+            // Тип 3: Равнобедренный прямоугольный треугольник (угол 45°)
+            const side = randInt(4, 22);
+            return {
+                tag: 'Равнобедренный прямоугольный',
+                points: 150,
+                question: `Один из острых углов прямоугольного треугольника равен 45°, а один из катетов равен ${side}. Найдите второй катет b.`,
+                triangle: { a: `${side}`, b: `?`, angleB: `45°`, highlight: 'b' },
+                correct: String(side),
+                options: generateNumericOptions(side),
+                hint: `Найдите второй острый угол (90° - 45°). Если два угла треугольника равны, то какой это треугольник?`,
+                explanation: `Второй острый угол равен 90° - 45° = 45°. Так как острые углы равны, треугольник равнобедренный, а значит его катеты равны:<br><b>b = a = ${side}</b>.`
+            };
+        }
+
+        // УРОВЕНЬ 3: ТРИГОНОМЕТРИЯ И ПЛОЩАДЬ
+        function generateTrigAndAreaTask() {
+            const type = randInt(1, 4);
+
+            // Тип 1: Площадь прямоугольного треугольника S = 1/2 * a * b
+            if (type === 1) {
+                const a = randInt(3, 12) * 2; // чётное для красивого деления на 2
+                const b = randInt(3, 14);
+                const area = (a * b) / 2;
+                return {
+                    tag: 'Площадь треугольника',
+                    points: 200,
+                    question: `Катеты прямоугольного треугольника равны ${a} и ${b}. Найдите его площадь S.`,
+                    triangle: { a: `${a}`, b: `${b}`, highlight: 'area' },
+                    correct: String(area),
+                    options: generateNumericOptions(area),
+                    hint: `Площадь прямоугольного треугольника равна половине произведения его катетов: S = (a · b) / 2.`,
+                    explanation: `Используем формулу площади прямоугольного треугольника:<br>S = ½ · a · b = ½ · ${a} · ${b} = <b>${area}</b>.`
+                };
+            }
+
+            // Пифагоровы тройки с красивыми десятичными дробями (делитель 5 или 10)
+            const niceTriples = [
+                [3, 4, 5], [6, 8, 10], [8, 6, 10], [4, 3, 5]
+            ];
+            const [a, b, c] = niceTriples[randInt(0, niceTriples.length - 1)];
+
+            // Тип 2: sin β = a / c
+            if (type === 2) {
+                const ans = Number((a / c).toFixed(2));
+                return {
+                    tag: 'Тригонометрия: Синус',
+                    points: 200,
+                    question: `В прямоугольном треугольнике катеты равны ${a} и ${b}, гипотенуза равна ${c}. Найдите sin β.`,
+                    triangle: { a: `${a}`, b: `${b}`, c: `${c}`, angleB: `β`, highlight: 'angleB' },
+                    correct: String(ans),
+                    options: generateNumericOptions(ans, '', true),
+                    hint: `Синус острого угла — это отношение противолежащего катета (${a}) к гипотенузе (${c}).`,
+                    explanation: `Синус острого угла прямоугольного треугольника равен отношению противолежащего катета к гипотенузе:<br><b>sin β = a / c = ${a} / ${c} = ${ans}</b>.`
+                };
+            }
+
+            // Тип 3: cos β = b / c
+            if (type === 3) {
+                const ans = Number((b / c).toFixed(2));
+                return {
+                    tag: 'Тригонометрия: Косинус',
+                    points: 200,
+                    question: `В прямоугольном треугольнике катеты равны ${a} и ${b}, гипотенуза равна ${c}. Найдите cos β.`,
+                    triangle: { a: `${a}`, b: `${b}`, c: `${c}`, angleB: `β`, highlight: 'angleB' },
+                    correct: String(ans),
+                    options: generateNumericOptions(ans, '', true),
+                    hint: `Косинус острого угла — это отношение прилежащего катета (${b}) к гипотенузе (${c}).`,
+                    explanation: `Косинус острого угла равен отношению прилежащего катета к гипотенузе:<br><b>cos β = b / c = ${b} / ${c} = ${ans}</b>.`
+                };
+            }
+
+            // Тип 4: tg β = a / b (берем пары, дающие красивую десятичную дробь)
+            const tgPairs = [
+                [3, 4, 0.75], [4, 5, 0.8], [6, 5, 1.2], [3, 2, 1.5], [7, 5, 1.4], [9, 6, 1.5]
+            ];
+            const [ta, tb, tans] = tgPairs[randInt(0, tgPairs.length - 1)];
+            return {
+                tag: 'Тригонометрия: Тангенс',
+                points: 200,
+                question: `Противолежащий катет равен ${ta}, а прилежащий катет равен ${tb}. Найдите tg β.`,
+                triangle: { a: `${ta}`, b: `${tb}`, angleB: `β`, highlight: 'angleB' },
+                correct: String(tans),
+                options: [
+                    { value: String(tans), label: String(tans) },
+                    { value: String(Number((tb/ta).toFixed(2))), label: String(Number((tb/ta).toFixed(2))) },
+                    { value: String(Number((tans + 0.25).toFixed(2))), label: String(Number((tans + 0.25).toFixed(2))) },
+                    { value: String(Number(Math.max(0.2, tans - 0.3).toFixed(2))), label: String(Number(Math.max(0.2, tans - 0.3).toFixed(2))) }
+                ].sort(() => Math.random() - 0.5),
+                hint: `Тангенс острого угла — это отношение противолежащего катета (${ta}) к прилежащему (${tb}).`,
+                explanation: `Тангенс острого угла равен отношению противолежащего катета к прилежащему:<br><b>tg β = a / b = ${ta} / ${tb} = ${tans}</b>.`
+            };
+        }
+
+        // --- ОТРИСОВКА SVG ПРЯМОУГОЛЬНОГО ТРЕУГОЛЬНИКА ---
+        function renderTriangleSVG(t) {
+            // Координаты вершин: C (прямой угол внизу слева), A (вверху слева), B (внизу справа)
+            const Cx = 75, Cy = 225;
+            const Ax = 75, Ay = 55;
+            const Bx = 275, By = 225;
+
+            const isArea = t.highlight === 'area';
+            const fillPoly = isArea ? 'rgba(99, 102, 241, 0.18)' : 'rgba(99, 102, 241, 0.05)';
+
+            // Цвета подсветки искомого элемента
+            const colA = t.highlight === 'a' ? '#e11d48' : '#334155';
+            const colB = t.highlight === 'b' ? '#e11d48' : '#334155';
+            const colC = t.highlight === 'c' ? '#e11d48' : '#334155';
+
+            const strokeA = t.highlight === 'a' ? '#e11d48' : '#4f46e5';
+            const strokeB = t.highlight === 'b' ? '#e11d48' : '#4f46e5';
+            const strokeC = t.highlight === 'c' ? '#e11d48' : '#4f46e5';
+
+            let svg = `
+            <svg viewBox="0 0 340 275" class="w-full max-w-[340px] h-auto drop-shadow-sm">
+                <!-- Заливка треугольника -->
+                <polygon points="${Ax},${Ay} ${Cx},${Cy} ${Bx},${By}" fill="${fillPoly}" />
+                
+                <!-- Значок прямого угла (квадратик) -->
+                <polyline points="${Cx},${Cy - 22} ${Cx + 22},${Cy - 22} ${Cx + 22},${Cy}" 
+                          fill="rgba(79, 70, 229, 0.1)" stroke="#4f46e5" stroke-width="2.5" />
+            `;
+
+            // Дуга верхнего угла A (если указана)
+            if (t.angleA) {
+                const isHighlightA = t.highlight === 'angleA';
+                svg += `
+                <path d="M ${Ax} ${Ay + 34} A 34 34 0 0 0 ${Ax + 26} ${Ay + 22}" 
+                      fill="none" stroke="${isHighlightA ? '#e11d48' : '#f59e0b'}" stroke-width="3" />
+                <text x="${Ax + 12}" y="${Ay + 54}" font-size="14" font-weight="800" 
+                      fill="${isHighlightA ? '#e11d48' : '#d97706'}">${t.angleA}</text>
+                `;
+            }
+
+            // Дуга правого угла B (если указана)
+            if (t.angleB) {
+                const isHighlightB = t.highlight === 'angleB';
+                svg += `
+                <path d="M ${Bx - 38} ${By} A 38 38 0 0 1 ${Bx - 29} ${By - 25}" 
+                      fill="none" stroke="${isHighlightB ? '#e11d48' : '#f59e0b'}" stroke-width="3" />
+                <text x="${Bx - 72}" y="${By - 10}" font-size="14" font-weight="800" 
+                      fill="${isHighlightB ? '#e11d48' : '#d97706'}">${t.angleB}</text>
+                `;
+            }
+
+            // Стороны треугольника (отрисованы отдельно для индивидуальной подсветки)
+            svg += `
+                <!-- Катет a (вертикальный) -->
+                <line x1="${Ax}" y1="${Ay}" x2="${Cx}" y2="${Cy}" stroke="${strokeA}" stroke-width="${t.highlight === 'a' ? 5 : 3.5}" stroke-linecap="round" />
+                <!-- Катет b (горизонтальный) -->
+                <line x1="${Cx}" y1="${Cy}" x2="${Bx}" y2="${By}" stroke="${strokeB}" stroke-width="${t.highlight === 'b' ? 5 : 3.5}" stroke-linecap="round" />
+                <!-- Гипотенуза c -->
+                <line x1="${Ax}" y1="${Ay}" x2="${Bx}" y2="${By}" stroke="${strokeC}" stroke-width="${t.highlight === 'c' ? 5 : 3.5}" stroke-linecap="round" />
+
+                <!-- Точки вершин -->
+                <circle cx="${Ax}" cy="${Ay}" r="4.5" fill="#312e81" />
+                <circle cx="${Cx}" cy="${Cy}" r="4.5" fill="#312e81" />
+                <circle cx="${Bx}" cy="${By}" r="4.5" fill="#312e81" />
+            `;
+
+            // Подписи сторон
+            if (t.a) {
+                svg += `<text x="${Cx - 14}" y="${(Ay + Cy)/2 + 5}" text-anchor="end" font-size="16" font-weight="900" fill="${colA}">${t.a === '?' ? 'a = ?' : 'a = ' + t.a}</text>`;
+            }
+            if (t.b) {
+                svg += `<text x="${(Cx + Bx)/2}" y="${Cy + 26}" text-anchor="middle" font-size="16" font-weight="900" fill="${colB}">${t.b === '?' ? 'b = ?' : 'b = ' + t.b}</text>`;
+            }
+            if (t.c) {
+                svg += `<text x="${(Ax + Bx)/2 + 16}" y="${(Ay + By)/2 - 8}" text-anchor="start" font-size="16" font-weight="900" fill="${colC}">${t.c === '?' ? 'c = ?' : 'c = ' + t.c}</text>`;
+            }
+            if (isArea) {
+                svg += `<text x="${Cx + 68}" y="${Cy - 45}" text-anchor="middle" font-size="18" font-weight="900" fill="#4f46e5">S = ?</text>`;
+            }
+
+            svg += `</svg>`;
+            document.getElementById('triangle-canvas-container').innerHTML = svg;
+        }
+
+        // --- ОТОБРАЖЕНИЕ НОВОЙ ЗАДАЧИ ---
+        function nextQuestion() {
+            state.questionNumber++;
+            state.answered = false;
+            state.hintUsed = false;
+
+            document.getElementById('question-counter').textContent = `Задача #${state.questionNumber}`;
+            document.getElementById('explanation-box').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('hint-btn').classList.remove('hidden');
+
+            const task = generateTask(state.level);
+            state.currentTask = task;
+
+            document.getElementById('topic-tag').textContent = task.tag;
+            document.getElementById('question-text').textContent = task.question;
+            renderTriangleSVG(task.triangle);
+
+            // Отрисовка кнопок с вариантами ответа
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            task.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-game bg-slate-50 hover:bg-indigo-50 border-2 border-slate-200 hover:border-indigo-400 text-slate-800 font-black text-lg py-3.5 px-4 rounded-2xl transition';
+                btn.textContent = opt.label;
+                btn.dataset.value = opt.value;
+                btn.onclick = () => checkAnswer(opt.value, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        // --- ПОКАЗ ПОДСКАЗКИ ---
+        function showHint() {
+            if (state.answered || state.hintUsed) return;
+            playTone('click');
+            state.hintUsed = true;
+            document.getElementById('hint-btn').classList.add('hidden');
+
+            const box = document.getElementById('explanation-box');
+            box.className = 'rounded-2xl p-4 text-sm leading-relaxed mb-4 border bg-amber-50 border-amber-200 animate-pop';
+            document.getElementById('explanation-title').innerHTML = '💡 Подсказка (очки за задачу уменьшены вдвое):';
+            document.getElementById('explanation-title').className = 'font-extrabold mb-1 flex items-center gap-1.5 text-amber-800';
+            document.getElementById('explanation-text').innerHTML = state.currentTask.hint;
+        }
+
+        // --- ПРОВЕРКА ОТВЕТА ---
+        function checkAnswer(selectedValue, clickedBtn) {
+            if (state.answered) return;
+            state.answered = true;
+
+            const isCorrect = selectedValue === state.currentTask.correct;
+            const allButtons = document.querySelectorAll('#options-grid button');
+
+            // Блокируем все кнопки и подсвечиваем правильный ответ
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.dataset.value === state.currentTask.correct) {
+                    btn.className = 'btn-game btn-success border-2 border-emerald-600 text-white font-black text-lg py-3.5 px-4 rounded-2xl';
+                } else if (btn === clickedBtn && !isCorrect) {
+                    btn.className = 'btn-game btn-danger border-2 border-rose-600 text-white font-black text-lg py-3.5 px-4 rounded-2xl animate-shake';
+                } else {
+                    btn.className = 'bg-slate-100 border-2 border-slate-200 text-slate-400 font-bold text-lg py-3.5 px-4 rounded-2xl opacity-60';
+                }
+            });
+
+            document.getElementById('hint-btn').classList.add('hidden');
+            const box = document.getElementById('explanation-box');
+            const title = document.getElementById('explanation-title');
+            const text = document.getElementById('explanation-text');
+
+            if (isCorrect) {
+                playTone('correct');
+                const basePoints = state.hintUsed ? Math.round(state.currentTask.points / 2) : state.currentTask.points;
+                const earned = basePoints * state.combo;
+                state.score += earned;
+                state.solvedCount++;
+                state.combo++;
+                if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+                box.className = 'rounded-2xl p-4 text-sm leading-relaxed mb-4 border bg-emerald-50 border-emerald-200 animate-pop';
+                title.className = 'font-extrabold mb-1 flex items-center gap-1.5 text-emerald-800';
+                title.innerHTML = `✅ Верно! +${earned} очков`;
+                text.innerHTML = state.currentTask.explanation;
+            } else {
+                playTone('wrong');
+                state.lives--;
+                state.combo = 1;
+
+                box.className = 'rounded-2xl p-4 text-sm leading-relaxed mb-4 border bg-rose-50 border-rose-200 animate-pop';
+                title.className = 'font-extrabold mb-1 flex items-center gap-1.5 text-rose-800';
+                title.innerHTML = `❌ Ошибка! Разбор решения:`;
+                text.innerHTML = state.currentTask.explanation;
+            }
+
+            updateHUD();
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.classList.remove('hidden');
+
+            if (state.lives <= 0) {
+                nextBtn.textContent = 'Посмотреть итоги →';
+                nextBtn.onclick = showGameOver;
+            } else {
+                nextBtn.textContent = 'Следующая задача →';
+                nextBtn.onclick = nextQuestion;
+            }
+        }
+
+        // --- ЭКРАН ОКОНЧАНИЯ ИГРЫ ---
+        function showGameOver() {
+            playTone('click');
+            document.getElementById('final-score').textContent = state.score;
+            document.getElementById('final-solved').textContent = state.solvedCount;
+            document.getElementById('final-combo').textContent = `x${state.maxCombo}`;
+
+            const emoji = document.getElementById('result-emoji');
+            const title = document.getElementById('result-title');
+            const subtitle = document.getElementById('result-subtitle');
+
+            if (state.solvedCount >= 10) {
+                emoji.textContent = '🏆';
+                title.textContent = 'Блестящий результат!';
+                subtitle.textContent = 'Ты настоящий мастер прямоугольных треугольников!';
+            } else if (state.solvedCount >= 5) {
+                emoji.textContent = '🌟';
+                title.textContent = 'Хорошая тренировка!';
+                subtitle.textContent = 'Отличная база! Ещё немного практики — и будешь решать задачи закрытыми глазами.';
+            } else {
+                emoji.textContent = '📐';
+                title.textContent = 'Не сдавайся!';
+                subtitle.textContent = 'Загляни в шпаргалку сверху и попробуй снова — у тебя обязательно получится!';
+            }
+
+            showScreen('gameover-screen');
+        }
+    </script>
+</body>
+</html>
